@@ -5,7 +5,7 @@
   if (!bookElement) return;
 
   // Replace this with the business WhatsApp number (country code + number, digits only).
-  const WHATSAPP_NUMBER = '91XXXXXXXXXX';
+  const WHATSAPP_NUMBER = '918888015803';
   const STORAGE = { favourites: 'cmg_favourites_v1', analytics: 'cmg_analytics_v1' };
   const products = [
     { id:'baby', name:'Baby hand & feet casting', category:'Baby collection', page:4, image:'https://images.unsplash.com/photo-1516627145497-ae6968895b74?auto=format&fit=crop&w=1000&q=85', description:'Tiny hands and little feet, preserved as a keepsake.' },
