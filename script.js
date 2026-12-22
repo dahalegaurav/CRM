@@ -1,3 +1,4 @@
+
 (() => {
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -30,6 +31,48 @@
     analytics.enquiries += 1; save(STORAGE.analytics, analytics);
     window.open(waUrl(message), '_blank', 'noopener,noreferrer');
   };
+
+  // Share the selected catalogue frame image and its enquiry text together.
+  // On supported phones, the customer chooses WhatsApp from the native share sheet.
+  async function enquireWithFrameImage(product, extraMessage = '') {
+    const message = `Hello Creative Marathi Girl!\n\nI am interested in this frame: ${product.name}.\nCategory: ${product.category}.\n${extraMessage ? `${extraMessage}\n` : ''}Please share details, customisation options and booking availability.`;
+    analytics.enquiries += 1;
+    save(STORAGE.analytics, analytics);
+
+    try {
+      const response = await fetch(product.image, { mode: 'cors' });
+      if (!response.ok) throw new Error(`Image request failed: ${response.status}`);
+      const blob = await response.blob();
+      const mimeType = blob.type || 'image/jpeg';
+      const extension = mimeType.includes('png') ? 'png' : mimeType.includes('webp') ? 'webp' : 'jpg';
+      const file = new File([blob], `${product.id}-frame.${extension}`, { type: mimeType });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+        await navigator.share({ files: [file], title: product.name, text: message });
+        return;
+      }
+
+      // Fallback for browsers that cannot share files: download the image,
+      // then open WhatsApp with the identifying message ready to send.
+      const objectUrl = URL.createObjectURL(blob);
+      const download = document.createElement('a');
+      download.href = objectUrl;
+      download.download = `${product.id}-frame.${extension}`;
+      document.body.appendChild(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+      window.open(waUrl(`${message}\nI have also downloaded the selected frame image.`), '_blank', 'noopener,noreferrer');
+      alert('The selected frame image has been downloaded. Attach it in the WhatsApp chat before sending.');
+    } catch (error) {
+      if (error?.name === 'AbortError') return;
+      console.warn('Could not share the frame image:', error);
+      // If image sharing is blocked (for example by image-host CORS), still let
+      // the customer contact the business and identify the selected frame.
+      window.open(waUrl(`${message}\nSelected frame image: ${product.image}`), '_blank', 'noopener,noreferrer');
+      alert('WhatsApp opened with the selected frame details. The image could not be attached automatically in this browser.');
+    }
+  }
   const currentPage = () => pageFlip ? pageFlip.getCurrentPageIndex() : 0;
   const recordPage = (index) => { analytics.pageViews[index] = (analytics.pageViews[index] || 0) + 1; save(STORAGE.analytics, analytics); };
   const showPanel = (id) => { $$('.tool-panel').forEach(p => { if (p.id !== id) p.hidden = true; }); const panel = document.getElementById(id); panel.hidden = !panel.hidden; };
@@ -93,7 +136,7 @@
       const close = e.target.closest('[data-close]'); if (close) { closeLayer(close.dataset.close); return; }
       const goto = e.target.closest('[data-goto]'); if (goto) { goToPage(goto.dataset.goto); return; }
       const fav = e.target.closest('[data-fav]'); if (fav) { toggleFavourite(fav.dataset.fav); return; }
-      const enquire = e.target.closest('[data-enquire]'); if (enquire) { const p=products.find(x=>x.id===enquire.dataset.enquire); if (p) openWhatsApp(`Hello Creative Marathi Girl! I am interested in ${p.name}. Please share details, customisation options and booking availability.`); return; }
+      const enquire = e.target.closest('[data-enquire]'); if (enquire) { const p=products.find(x=>x.id===enquire.dataset.enquire); if (p) enquireWithFrameImage(p); return; }
       const image = e.target.closest('#book .page img'); if (image) openZoom(image);
     });
     $$('.modal-backdrop').forEach(backdrop => backdrop.addEventListener('click', e => { if (e.target === backdrop) backdrop.hidden=true; }));
@@ -106,7 +149,7 @@
       const favourite = document.createElement('button'); favourite.type='button'; favourite.className='page-favourite'; favourite.textContent=favourites.includes(p.id) ? '♥ SAVED' : '♡ SAVE'; favourite.setAttribute('aria-pressed',String(favourites.includes(p.id)));
       favourite.addEventListener('click', e => { e.stopPropagation(); toggleFavourite(p.id); favourite.textContent=favourites.includes(p.id) ? '♥ SAVED' : '♡ SAVE'; favourite.setAttribute('aria-pressed',String(favourites.includes(p.id))); });
       const action = document.createElement('button'); action.type='button'; action.className='page-enquire'; action.textContent='ENQUIRE ABOUT THIS FRAME ↗';
-      action.addEventListener('click', e => { e.stopPropagation(); openWhatsApp(`Hello Creative Marathi Girl! I am interested in ${p.name}. Please share details and booking availability.`); });
+      action.addEventListener('click', e => { e.stopPropagation(); enquireWithFrameImage(p); });
       actions.append(favourite,action); page.appendChild(actions);
     });
   }

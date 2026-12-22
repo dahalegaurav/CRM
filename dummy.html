@@ -1,0 +1,231 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Creative Marathi Girl - Frame Enquiry</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      padding: 25px 16px;
+      font-family: Arial, sans-serif;
+      background: #111;
+      color: white;
+      text-align: center;
+    }
+
+    .container {
+      max-width: 420px;
+      margin: 30px auto;
+      padding: 22px;
+      background: #1c1c1c;
+      border: 1px solid #b99a50;
+      border-radius: 15px;
+    }
+
+    h1 {
+      color: #d6b45c;
+      font-family: Georgia, serif;
+    }
+
+    .frame-image {
+      width: 100%;
+      height: 280px;
+      object-fit: cover;
+      border-radius: 10px;
+      margin: 15px 0;
+    }
+
+    h2 {
+      font-size: 20px;
+    }
+
+    p {
+      color: #ccc;
+      line-height: 1.6;
+    }
+
+    .enquire-btn {
+      width: 100%;
+      padding: 16px;
+      margin-top: 15px;
+      background: #c5a451;
+      color: #111;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .enquire-btn:disabled {
+      opacity: 0.6;
+      cursor: wait;
+    }
+
+    #status {
+      margin-top: 18px;
+      font-size: 14px;
+      color: #d6b45c;
+      overflow-wrap: anywhere;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div class="container">
+
+    <h1>Creative Marathi Girl</h1>
+
+    <!-- Selected frame image -->
+    <img
+      id="frameImage"
+      class="frame-image"
+      src="GoldenLogo.png"
+      alt="Baby frame design"
+    >
+
+    <h2 id="frameName">Premium Baby Frame</h2>
+
+    <p>
+      Beautiful memories deserve a beautiful frame.
+      Contact us for customisation and pricing.
+    </p>
+
+    <button
+      class="enquire-btn"
+      id="enquireBtn"
+      type="button"
+    >
+      Enquire on WhatsApp
+    </button>
+
+    <div id="status"></div>
+
+  </div>
+
+  <script>
+
+    // =====================================
+    // SELECTED PRODUCT DETAILS
+    // =====================================
+
+    const selectedFrame = {
+      name: "Premium Baby Frame",
+      image: "frame.jpg"
+    };
+
+
+    // =====================================
+    // NATIVE IMAGE SHARING
+    // =====================================
+
+    async function shareFrameImage(frame) {
+
+      const button = document.getElementById("enquireBtn");
+      const status = document.getElementById("status");
+
+      const message =
+        `Hello! I am interested in the ${frame.name} ` +
+        `from Creative Marathi Girl catalogue. ` +
+        `Please share more details about pricing and customisation.`;
+
+      try {
+
+        // Check secure connection
+        if (!window.isSecureContext) {
+          throw new Error(
+            "Please open this website using HTTPS. " +
+            "Local network HTTP addresses do not support this feature."
+          );
+        }
+
+        // Check browser support
+        if (!navigator.share || !navigator.canShare) {
+          throw new Error(
+            "Your browser does not support native sharing."
+          );
+        }
+
+        button.disabled = true;
+        status.textContent = "Preparing selected frame...";
+
+        // Fetch selected frame image
+        const response = await fetch(frame.image);
+
+        if (!response.ok) {
+          throw new Error("Unable to load frame image.");
+        }
+
+        const blob = await response.blob();
+
+        // Create image file
+        const file = new File(
+          [blob],
+          "selected-frame.jpg",
+          {
+            type: blob.type || "image/jpeg"
+          }
+        );
+
+        // Check file sharing support
+        const shareData = {
+          files: [file],
+          title: frame.name,
+          text: message
+        };
+
+        if (!navigator.canShare({ files: [file] })) {
+          throw new Error(
+            "Your device does not support sharing image files."
+          );
+        }
+
+        status.textContent = "Opening share menu...";
+
+        // Share image and message together
+        await navigator.share(shareData);
+
+        status.textContent = "Share menu completed.";
+
+      } catch (error) {
+
+        if (error.name === "AbortError") {
+          status.textContent = "Sharing cancelled.";
+        } else {
+          console.error(error);
+          status.textContent = error.message;
+        }
+
+      } finally {
+
+        button.disabled = false;
+
+      }
+    }
+
+
+    // =====================================
+    // BUTTON CLICK
+    // =====================================
+
+    document
+      .getElementById("enquireBtn")
+      .addEventListener("click", function () {
+
+        shareFrameImage(selectedFrame);
+
+      });
+
+  </script>
+
+</body>
+</html>
