@@ -114,118 +114,88 @@
 
   <script>
 
-    // =====================================
-    // SELECTED PRODUCT DETAILS
-    // =====================================
+const selectedFrame = {
+  name: "Premium Baby Frame",
+  fileName: "premium-baby-frame.png"
+};
 
-    const selectedFrame = {
-      name: "Premium Baby Frame",
-      image: "frame.jpg"
-    };
+async function prepareFrameImage() {
+  const button = document.getElementById("enquireBtn");
+  const status = document.getElementById("status");
+  const imageElement = document.getElementById("frameImage");
 
-
-    // =====================================
-    // NATIVE IMAGE SHARING
-    // =====================================
-
-    async function shareFrameImage(frame) {
-
-      const button = document.getElementById("enquireBtn");
-      const status = document.getElementById("status");
-
-      const message =
-        `Hello! I am interested in the ${frame.name} ` +
-        `from Creative Marathi Girl catalogue. ` +
-        `Please share more details about pricing and customisation.`;
-
-      try {
-
-        // Check secure connection
-        if (!window.isSecureContext) {
-          throw new Error(
-            "Please open this website using HTTPS. " +
-            "Local network HTTP addresses do not support this feature."
-          );
-        }
-
-        // Check browser support
-        if (!navigator.share || !navigator.canShare) {
-          throw new Error(
-            "Your browser does not support native sharing."
-          );
-        }
-
-        button.disabled = true;
-        status.textContent = "Preparing selected frame...";
-
-        // Fetch selected frame image
-        const response = await fetch(frame.image);
-
-        if (!response.ok) {
-          throw new Error("Unable to load frame image.");
-        }
-
-        const blob = await response.blob();
-
-        // Create image file
-        const file = new File(
-          [blob],
-          "selected-frame.jpg",
-          {
-            type: blob.type || "image/jpeg"
-          }
-        );
-
-        // Check file sharing support
-        const shareData = {
-          files: [file],
-          title: frame.name,
-          text: message
-        };
-
-        if (!navigator.canShare({ files: [file] })) {
-          throw new Error(
-            "Your device does not support sharing image files."
-          );
-        }
-
-        status.textContent = "Opening share menu...";
-
-        // Share image and message together
-        await navigator.share(shareData);
-
-        status.textContent = "Share menu completed.";
-
-      } catch (error) {
-
-        if (error.name === "AbortError") {
-          status.textContent = "Sharing cancelled.";
-        } else {
-          console.error(error);
-          status.textContent = error.message;
-        }
-
-      } finally {
-
-        button.disabled = false;
-
-      }
+  try {
+    if (!window.isSecureContext) {
+      throw new Error("Please open the website using HTTPS.");
     }
 
+    // Use the same image that appears on the page
+    const imageURL = imageElement.currentSrc || imageElement.src;
 
-    // =====================================
-    // BUTTON CLICK
-    // =====================================
+    const response = await fetch(imageURL);
 
-    document
-      .getElementById("enquireBtn")
-      .addEventListener("click", function () {
+    if (!response.ok) {
+      throw new Error(
+        `Image not found: ${imageURL} (HTTP ${response.status}).`
+      );
+    }
 
-        shareFrameImage(selectedFrame);
+    const blob = await response.blob();
 
-      });
+    const extension = blob.type.includes("png") ? "png" : "jpg";
+
+    const file = new File(
+      [blob],
+      `premium-baby-frame.${extension}`,
+      { type: blob.type || "image/png" }
+    );
+
+    window.selectedImageFile = file;
+
+    button.disabled = false;
+    button.textContent = "Enquire on WhatsApp";
+    status.textContent = "Image ready to share.";
+
+  } catch (error) {
+    console.error(error);
+    status.textContent = error.message;
+    button.disabled = true;
+  }
+}
+
+document.getElementById("enquireBtn").addEventListener("click", async () => {
+  const file = window.selectedImageFile;
+
+  if (!file) return;
+
+  const message =
+    "Hello! I am interested in the Premium Baby Frame " +
+    "from Creative Marathi Girl catalogue. Please share more details.";
+
+  try {
+    const data = {
+      files: [file],
+      title: selectedFrame.name,
+      text: message
+    };
+
+    if (!navigator.canShare || !navigator.canShare({ files: [file] })) {
+      alert("Image sharing is not supported on this device.");
+      return;
+    }
+
+    await navigator.share(data);
+
+  } catch (error) {
+    if (error.name !== "AbortError") {
+      console.error(error);
+      document.getElementById("status").textContent = error.message;
+    }
+  }
+});
+
+prepareFrameImage();
 
   </script>
-
 </body>
 </html>
