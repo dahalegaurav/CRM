@@ -1,4 +1,4 @@
-```html
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -53,6 +53,7 @@
     }
 
     .enquire-btn {
+      display: block;
       width: 100%;
       padding: 16px;
       margin-top: 15px;
@@ -63,11 +64,11 @@
       font-size: 16px;
       font-weight: bold;
       cursor: pointer;
+      text-decoration: none;
     }
 
-    .enquire-btn:disabled {
-      opacity: 0.6;
-      cursor: wait;
+    .enquire-btn:hover {
+      background: #e0c477;
     }
 
     .whatsapp-reminder {
@@ -102,7 +103,7 @@
     <img
       id="frameImage"
       class="frame-image"
-      src="Premium Baby Keepsake Frame.png"
+      src="https://crmcasting.netlify.app/assets/REPLACE-WITH-FRAME-IMAGE.png"
       alt="Premium Baby Frame"
     >
 
@@ -113,21 +114,24 @@
       Contact us for customisation and pricing.
     </p>
 
-    <button
+    <a
       class="enquire-btn"
       id="enquireBtn"
-      type="button"
-      disabled
+      href="#"
+      target="_blank"
+      rel="noopener noreferrer"
     >
-      Preparing Image...
-    </button>
+      Enquire on WhatsApp
+    </a>
 
     <p class="whatsapp-reminder">
-      Send your selected frame to our WhatsApp:
+      Contact us directly on WhatsApp:
       <strong>+91 88880 15803</strong>
     </p>
 
-    <div id="status">Loading frame image...</div>
+    <div id="status">
+      Your selected frame image will be shared as a link.
+    </div>
 
   </div>
 
@@ -139,143 +143,89 @@
 
     const selectedFrame = {
       name: "Premium Baby Frame",
-      fileName: "premium-baby-frame.png",
+
+      productId: "BABY001",
+
+      // Replace this with the actual public
+      // URL of this frame image on Netlify.
+      imageUrl:
+        "https://crmcasting.netlify.app/assets/REPLACE-WITH-FRAME-IMAGE.png",
+
       whatsappNumber: "918888015803"
     };
 
+
     // =====================================
-    // PREPARE SELECTED IMAGE
+    // DISPLAY FRAME IMAGE
     // =====================================
 
-    async function prepareFrameImage() {
+    const imageElement =
+      document.getElementById("frameImage");
 
-      const button = document.getElementById("enquireBtn");
-      const status = document.getElementById("status");
-      const imageElement = document.getElementById("frameImage");
+    imageElement.src = selectedFrame.imageUrl;
 
-      try {
+    document.getElementById("frameName").textContent =
+      selectedFrame.name;
 
-        if (!window.isSecureContext) {
-          throw new Error(
-            "Please open the website using HTTPS."
-          );
-        }
 
-        // Use the exact image displayed on the page
-        const imageURL =
-          imageElement.currentSrc || imageElement.src;
+    // =====================================
+    // GENERATE WHATSAPP MESSAGE
+    // =====================================
 
-        const response = await fetch(imageURL);
+    function generateWhatsAppLink() {
 
-        if (!response.ok) {
-          throw new Error(
-            "Image not found. Please check your image filename."
-          );
-        }
+      const message =
+        `Hello Creative Marathi Girl! 👋\n\n` +
+        `I am interested in this frame.\n\n` +
+        `Product: ${selectedFrame.name}\n` +
+        `Product ID: ${selectedFrame.productId}\n\n` +
+        `Frame Image:\n${selectedFrame.imageUrl}\n\n` +
+        `Please share the price and customisation details.`;
 
-        const blob = await response.blob();
+      const whatsappURL =
+        `https://wa.me/${selectedFrame.whatsappNumber}` +
+        `?text=${encodeURIComponent(message)}`;
 
-        const mimeType = blob.type || "image/png";
-
-        const extension =
-          mimeType.includes("png") ? "png" :
-          mimeType.includes("webp") ? "webp" : "jpg";
-
-        const file = new File(
-          [blob],
-          `premium-baby-frame.${extension}`,
-          { type: mimeType }
-        );
-
-        window.selectedImageFile = file;
-
-        button.disabled = false;
-        button.textContent = "Enquire on WhatsApp";
-
-        status.textContent = "Image ready to share!";
-
-      } catch (error) {
-
-        console.error(error);
-
-        button.disabled = true;
-        status.textContent = error.message;
-
-      }
+      return whatsappURL;
     }
 
-    // =====================================
-    // SHARE IMAGE AND MESSAGE
-    // =====================================
-
-    document
-      .getElementById("enquireBtn")
-      .addEventListener("click", async function () {
-
-        const file = window.selectedImageFile;
-
-        if (!file) {
-          alert("Please wait until the image is ready.");
-          return;
-        }
-
-        const message =
-          `Hello! I am interested in the ${selectedFrame.name} ` +
-          `from Creative Marathi Girl catalogue.\n\n` +
-          `Please share more details about pricing and customisation.\n\n` +
-          `Please send your response to our WhatsApp: ` +
-          `+91 88880 15803`;
-
-        try {
-
-          const shareData = {
-            files: [file],
-            title: selectedFrame.name,
-            text: message
-          };
-
-          if (
-            !navigator.share ||
-            !navigator.canShare ||
-            !navigator.canShare({ files: [file] })
-          ) {
-            throw new Error(
-              "Your device does not support image sharing."
-            );
-          }
-
-          document.getElementById("status").textContent =
-            "Opening share menu...";
-
-          await navigator.share(shareData);
-
-          document.getElementById("status").textContent =
-            "Share completed.";
-
-        } catch (error) {
-
-          if (error.name === "AbortError") {
-            document.getElementById("status").textContent =
-              "Sharing cancelled.";
-          } else {
-            console.error(error);
-
-            document.getElementById("status").textContent =
-              "Sharing failed: " + error.message;
-          }
-
-        }
-
-      });
 
     // =====================================
-    // START
+    // SET WHATSAPP BUTTON
     // =====================================
 
-    prepareFrameImage();
+    const enquireButton =
+      document.getElementById("enquireBtn");
+
+    enquireButton.href = generateWhatsAppLink();
+
+    enquireButton.addEventListener("click", function() {
+
+      document.getElementById("status").textContent =
+        "Opening your WhatsApp enquiry...";
+
+    });
+
+
+    // =====================================
+    // CHECK IMAGE
+    // =====================================
+
+    imageElement.addEventListener("error", function() {
+
+      document.getElementById("status").textContent =
+        "Please check the frame image URL.";
+
+    });
+
+    imageElement.addEventListener("load", function() {
+
+      document.getElementById("status").textContent =
+        "Frame loaded successfully. Ready to enquire!";
+
+    });
 
   </script>
 
 </body>
 </html>
-```
